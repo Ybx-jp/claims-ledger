@@ -121,3 +121,15 @@ def test_merge_renumber_defaults_to_refusing(tmp_path):
     )
     assert load_config(root=root).merge_renumber == "refuse"
     assert default_config(root).merge_renumber == "refuse"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="issue #112: L0051 states 'A configuration value whose type is not the one its "
+    "key expects is refused, with the key, the type found and the type wanted all named'; "
+    "an evidence type that is a list escapes as a TypeError",
+)
+def test_an_evidence_type_that_is_not_a_string_is_refused_by_name(tmp_path):
+    for key in ("evidence-sectioned", "evidence-plain"):
+        with pytest.raises(ConfigError, match=key):
+            from_table({key: [["lab"]]}, tmp_path)
