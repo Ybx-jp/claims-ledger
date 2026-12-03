@@ -121,3 +121,22 @@ def test_merge_renumber_defaults_to_refusing(tmp_path):
     )
     assert load_config(root=root).merge_renumber == "refuse"
     assert default_config(root).merge_renumber == "refuse"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="issue #110: ConfigError is 'A configuration file that cannot be honoured. "
+    "Raised rather than defaulted'; a [tool] claims-ledger value that is not a table "
+    "escapes as a TypeError or AttributeError",
+)
+def test_a_claims_ledger_table_that_is_not_a_table_is_a_config_error(tmp_path):
+    for name, text in (
+        ("claims-ledger.toml", "[tool]\nclaims-ledger = 5\n"),
+        ("claims-ledger.toml", "tool = 1\n"),
+        ("pyproject.toml", "[tool]\nclaims-ledger = 5\n"),
+    ):
+        root = tmp_path / name.replace(".", "-") / str(len(text))
+        root.mkdir(parents=True)
+        write(root / name, text)
+        with pytest.raises(ConfigError):
+            load_config(root=root)
