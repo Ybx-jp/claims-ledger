@@ -831,9 +831,12 @@ def report_sites(module):
                 and emits(value.args[0])
             ):
                 sites.append(node)
-        elif isinstance(node, ast.Return) and isinstance(node.value, ast.List):
-            if any(emits(elt) for elt in node.value.elts):
-                sites.append(node)
+        elif (
+            isinstance(node, ast.Return)
+            and isinstance(node.value, ast.List)
+            and any(emits(elt) for elt in node.value.elts)
+        ):
+            sites.append(node)
     return sites
 
 
