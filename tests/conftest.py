@@ -28,6 +28,10 @@ QUOTE = (
 )
 
 
+# Earlier than every literal verdict timestamp a fixture writes. See write_full_entry.
+STATED = "2026-01-01T00:00:00-08:00"
+
+
 class Project:
     """A project root with a ledger, and the CLI pointed at it."""
 
@@ -96,8 +100,16 @@ class Project:
         return found
 
     def write_full_entry(self, path):
-        """Turn a scaffolded entry into one every checker passes."""
+        """Turn a scaffolded entry into one every checker passes.
+
+        `stated:` is set to STATED rather than left at the moment `new` ran. Fixtures
+        write verdicts with literal timestamps, and `validate` fails one earlier than
+        `stated`, so a wall-clock `stated` made every such fixture fail once the date
+        passed its literal (#124). It is outside the fingerprint, and this runs on a
+        draft before anything commits it.
+        """
         text = path.read_text(encoding="utf-8")
+        text = re.sub(r"^stated: .*$", f"stated: {STATED}", text, count=1, flags=re.MULTILINE)
         for old, new in (
             ("TODO: the claim, in this project's words. No quotation marks.", ASSERTION),
             ("metric: TODO", "metric: mean L2 error of the aggregated representation"),
