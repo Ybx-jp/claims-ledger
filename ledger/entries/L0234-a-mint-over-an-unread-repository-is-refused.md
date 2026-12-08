@@ -42,6 +42,14 @@ none
 - 2026-09-30T23:24:59-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/authoring.py § "create_entry" =sha256:4b1adf6290657ebbe69a40bd6d2cad7d1545a9c3a919df3f3bd2f1e78a6ff886
   note: re-read after #69. With no --id the refusal over an unread repository is unchanged. The --id path, which this claim excludes, now asks too and reports what it could not ask instead of refusing.
+- 2026-12-08T02:00:00-08:00 · contested · grade: measured · author: propagation
+  evidence: code: src/claims_ledger/authoring.py § "create_entry" =sha256:4b1adf6290657ebbe69a40bd6d2cad7d1545a9c3a919df3f3bd2f1e78a6ff886
+  artifact: sha256:2d86a60574112e2c86f1f64dbff45ff8ed28c588472d732e26c6b137143055b4
+  note: propagated from a moved ground
+
+- 2026-12-08T02:00:11-08:00 · corroborated · grade: measured · author: main
+  evidence: code: src/claims_ledger/authoring.py § "create_entry" =sha256:2d86a60574112e2c86f1f64dbff45ff8ed28c588472d732e26c6b137143055b4
+  note: re-read after #123. create_entry now resolves --supersedes before the id is allocated, so a bad --supersedes is refused first; with no --id and a repository that cannot be read, the mint is still refused before an id is chosen.
 
 ## References
 

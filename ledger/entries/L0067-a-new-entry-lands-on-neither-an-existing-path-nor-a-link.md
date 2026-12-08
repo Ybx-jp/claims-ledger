@@ -51,6 +51,14 @@ none
 - 2026-09-30T23:24:59-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/authoring.py § "create_entry" =sha256:4b1adf6290657ebbe69a40bd6d2cad7d1545a9c3a919df3f3bd2f1e78a6ff886
   note: re-read after #69. The held-number refusal is new and sits before the write; the exists() refusal and the root guard on the write are unchanged, and --force does not reach them, so nothing is written over an existing path or through a link.
+- 2026-12-08T01:59:59-08:00 · contested · grade: measured · author: propagation
+  evidence: code: src/claims_ledger/authoring.py § "create_entry" =sha256:4b1adf6290657ebbe69a40bd6d2cad7d1545a9c3a919df3f3bd2f1e78a6ff886
+  artifact: sha256:2d86a60574112e2c86f1f64dbff45ff8ed28c588472d732e26c6b137143055b4
+  note: propagated from a moved ground
+
+- 2026-12-08T02:00:11-08:00 · corroborated · grade: measured · author: main
+  evidence: code: src/claims_ledger/authoring.py § "create_entry" =sha256:2d86a60574112e2c86f1f64dbff45ff8ed28c588472d732e26c6b137143055b4
+  note: re-read after #123. create_entry now resolves --supersedes before allocating the id; the refusal over an existing path and over a dangling link at the entry path is unchanged and still precedes the write.
 
 ## References
 
