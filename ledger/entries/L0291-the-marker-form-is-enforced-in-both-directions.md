@@ -37,6 +37,15 @@ none
 
 ## Verdicts
 
+- 2026-12-08T03:24:51-08:00 · contested · grade: measured · author: propagation
+  evidence: toml: pyproject.toml § "tool.claims-ledger" =sha256:5c270f590d853be205d823df67a99804e2b68ba0fb614b83194181de68222e7b
+  artifact: sha256:d9b1a42b742c1e19a610ae9c946443fe48af9acdbd6ddca346880137b7f8d0d0
+  note: propagated from a moved ground
+
+- 2026-12-08T03:24:53-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: toml: pyproject.toml § "tool.claims-ledger" =sha256:d9b1a42b742c1e19a610ae9c946443fe48af9acdbd6ddca346880137b7f8d0d0
+  note: re-read after verdict-authors was added to the table. The citation-slug rules are unchanged: the three short-form paths and the catch-all requiring the whole id, in that order, and the added key carries no marker.
+
 ## References
 
 - pyproject.toml · standing · cites-as-live
