@@ -194,6 +194,10 @@ citation-slug = [
     { paths = ["**"], slug = "require" },
 ]
 evidence-sectioned = ["code", "toml", "toml-key"]
+# Who may write a verdict: main, the propagation the checkers run, and the claims-ledger
+# master scope, which decides for every ledger this tool keeps. Each name is added with
+# the first verdict it writes, so a reading can be traced to whoever made it.
+verdict-authors = ["main", "propagation", "cl-master"]
 evidence-plain = []
 
 [tool.claims-ledger.section-patterns]
