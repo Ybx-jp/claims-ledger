@@ -260,9 +260,8 @@ def resolve_pointer(p, e, part, index, sources, ledger, unasked=None, cached=Fal
         _, problem = sources.text(p.target)
         if problem:
             fail(problem)
-    elif p.type == "search":
-        if not all(p.fields.get(k) for k in ("corpus", "query", "date")):
-            fail("search: needs corpus=, query= and date=")
+    elif p.type == "search" and not all(p.fields.get(k) for k in ("corpus", "query", "date")):
+        fail("search: needs corpus=, query= and date=")
     return out
 
 
