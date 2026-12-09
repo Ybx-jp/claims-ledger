@@ -50,6 +50,9 @@ none
 - 2026-09-11T03:10:01-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/cli.py § "cmd_harness" =sha256:46052a825c0c3140711775d7d2ecf563286d270b205c5622e43f816ae6c5ad09
   note: read against the working tree after the list output gained, since the reading at fcacc40, a note for an agent whose wiring file is outside the project: the command still opens no ledger and is dispatched from the set that does not; the assertion holds as written.
+- 2026-12-08T03:40:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/cli.py § "cmd_harness" =sha256:f872a9d79fb04efed01b4ccdb812636ced7b5788afdd616f8a825aa22dc5e1fd
+  note: re-read after the command came to withhold the wiring and report that nothing was installed when the install refused a name (issue #121). It still opens no ledger and is dispatched from the set that does not; NO_LEDGER, the other ground, did not move.
 
 ## References
 

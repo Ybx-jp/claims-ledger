@@ -36,6 +36,13 @@ none
 
 ## Verdicts
 
+- 2026-12-08T03:40:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/harness.py § "install" =sha256:9bb345877af297eab28a4ebc923fd754dd2881dbd0e1b855b63368538d9c4a12
+  note: re-read after containment moved ahead of the write loop (issue #121). Every planned name is still asked leaves_root against the project root, now all of them before the first write rather than each at its own, and none is written through a link that leaves it.
+- 2026-12-08T03:40:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/harness.py § "install_wiring" =sha256:87e64c1277f2455b550bf2a3f01b668365d4e35d140d16790dd4eded28f8e1b6
+  note: re-read after the directory this section asks the wiring file's containment against moved into wiring_boundary, which answers it exactly as before — codex's configuration home, the project root otherwise — and is asked by install too, ahead of every write (issue #121). Nothing is written through a link that leaves that directory.
+
 ## References
 
 - src/claims_ledger/harness.py · standing · cites-as-live

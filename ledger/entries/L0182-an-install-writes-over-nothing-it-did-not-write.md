@@ -42,6 +42,9 @@ none
 - 2026-09-08T22:33:30-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/harness.py § "install" @922d6cec6ce535b84b13f651c01225b8242d5ca8
   note: re-read after the citation inside this section moved to L0193, the successor of the entry it named. The three states this section decides between — written, already there with the same bytes, left alone because it differs — are unchanged, and so is the flag that is the only way to write over one.
+- 2026-12-08T03:40:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/harness.py § "install" =sha256:9bb345877af297eab28a4ebc923fd754dd2881dbd0e1b855b63368538d9c4a12
+  note: re-read after containment moved ahead of the write loop (issue #121): every name, and the wiring file, is asked where it leads before the first is written, and a refusal returns before anything lands. Inside the loop the three outcomes are unchanged — present on the same bytes, differs and left alone otherwise, written over only under force.
 
 ## References
 
