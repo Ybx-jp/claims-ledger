@@ -25,6 +25,7 @@ from .schema import (
     ID_RE,
     PENDING_ANCHOR,
     PREFIX_RE,
+    by_number,
     committed_paths,
     digest_of,
     enclosing_repository,
@@ -310,6 +311,8 @@ def create_entry(ledger, slug, **kwargs):
     ident = kwargs.pop("ident", None)
     force = kwargs.pop("force", False)
     notes = kwargs.pop("notes", None)
+    if "supersedes" in kwargs:
+        kwargs["supersedes"] = resolve_supersedes(kwargs["supersedes"], entries)
     named = ident is not None
     if ident is None:
         reserved, unasked = ids_in_the_repository(ledger)
@@ -352,6 +355,49 @@ def create_entry(ledger, slug, **kwargs):
     except OSError as exc:
         raise AuthoringError(f"cannot write {path} ({exc.strerror or exc})") from exc
     return path
+
+
+NUMBER_RE = re.compile(r"^[A-Z][0-9]{4}$")
+
+
+def resolve_supersedes(name, entries):
+    """The `supersedes:` line `new` writes for `name`: `none`, or the full id of the one
+    entry the ledger holds under that id or that number.
+
+    `validate` reads the line as the full id of an entry it holds and nothing else, and
+    the line is in the frozen region of an entry about to be committed. It used to be
+    written as given, so a successor minted with the predecessor's number alone — the
+    spelling a marker may use — landed in a form every checker rejected and was repaired
+    by hand. A number names one entry, so it is resolved to that entry's id; a number no
+    entry holds or two do, a full id the ledger does not hold, and anything that is
+    neither, are refused before anything is written, naming what the ledger does hold
+    under that number
+    (L0315-new-writes-the-full-id-of-the-entry-it-supersedes, cites-as-live).
+    """
+    if name is None or name == "none":
+        return "none"
+    if not (ID_RE.match(name) or NUMBER_RE.match(name)):
+        raise AuthoringError(
+            f"--supersedes `{name}` is neither `none`, an entry's number (`A0001`) nor its "
+            "full id (`A0001-a-slug`)"
+        )
+    number = name.split("-", 1)[0]
+    holders = sorted(e.id for e in by_number(entries).get(number, []))
+    if name in holders:
+        return name
+    if len(holders) == 1 and name == number:
+        return holders[0]
+    if not holders:
+        raise AuthoringError(f"--supersedes `{name}`: no entry in this ledger holds {number}")
+    if name == number:
+        raise AuthoringError(
+            f"--supersedes `{name}` names {len(holders)} entries: {', '.join(holders)}. A "
+            "number names one entry, and two that share one are a collision `validate` "
+            "fails; name the one replaced by its full id."
+        )
+    raise AuthoringError(
+        f"--supersedes `{name}`: this ledger holds {number} as {', '.join(holders)}, not as {name}"
+    )
 
 
 def refuse_a_number_already_held(ledger, name, entries, notes=None):

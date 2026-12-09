@@ -104,6 +104,14 @@ none
 - 2026-09-20T17:45:59-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/resolve.py § "run" =sha256:5d6ce8d6b0de9d60202f47fdb33e743ea031cd0a0d38469595ce8d861beb8150
   note: The `unasked` probe and the single report built from it are byte-identical and still asked once for the ledger. The line added after them binds the reach handed to `effective_pointer`, for the same once-per-run reason.
+- 2026-12-08T03:30:08-08:00 · contested · grade: measured · author: propagation
+  evidence: code: src/claims_ledger/resolve.py § "resolve_pointer" =sha256:19bcb888815f2f87524700a5797837a53eecd7d27c0e9462981a29caee410876
+  artifact: sha256:53af49fc8815aae9ca8fd96f7fc273d0e784f168a8725b141832808f1d02afb5
+  note: propagated from a moved ground
+
+- 2026-12-08T03:30:11-08:00 · corroborated · grade: measured · author: main
+  evidence: code: src/claims_ledger/resolve.py § "resolve_pointer" =sha256:53af49fc8815aae9ca8fd96f7fc273d0e784f168a8725b141832808f1d02afb5
+  note: re-read after #124's CI repair. The only change is the last branch, where a search pointer's missing-fields check now sits in the elif condition rather than nested under it, for ruff's SIM102. No branch this claim is about changed, and nothing follows the elif, so no pointer is judged differently.
 
 ## References
 

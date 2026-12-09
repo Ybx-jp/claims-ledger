@@ -343,7 +343,12 @@ def build_parser():
         "measured and above require a lab or experiment ground",
     )
     n.add_argument("--author", default="main", help="who states it; a lowercase author name")
-    n.add_argument("--supersedes", default="none", help="the id this entry replaces, or `none`")
+    n.add_argument(
+        "--supersedes",
+        default="none",
+        help="the entry this one replaces, by its number or its full id, or `none`; "
+        "a number is written as the full id of the one entry that holds it",
+    )
     n.add_argument("--credence", type=float, help="0-1; predictions carry one")
     n.add_argument("--resolves-when", help="the observation that would settle a prediction")
 
