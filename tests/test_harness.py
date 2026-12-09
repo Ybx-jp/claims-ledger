@@ -192,6 +192,44 @@ def test_nothing_is_written_through_a_link_that_leaves_the_project(tmp_path, cap
     assert "outside the project" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("linked", ["hooks", "settings.json"])
+def test_an_install_refused_for_one_name_writes_none_of_them(tmp_path, capsys, linked):
+    """Every name is asked where it leads before the first lands, the wiring file with them.
+
+    The hooks directory is the last of the plan and the wiring file comes after it, so each
+    is a name found only once everything before it had been written, while the refusal was
+    asked one file at a time inside the write loop.
+    """
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    root = tmp_path / "project"
+    (root / ".claude").mkdir(parents=True)
+    (root / ".claude" / linked).symlink_to(outside / linked)
+
+    assert install(root, "--agent", "claude") == 2
+    err = capsys.readouterr().err
+    assert f"left alone .claude/{linked}" in err and "(outside the project, at" in err
+    assert "nothing was installed" in err
+    assert sorted(p.name for p in (root / ".claude").iterdir()) == [linked]
+    assert not list(outside.iterdir())
+
+
+def test_an_install_refused_for_one_name_reports_only_the_refusal(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    root = tmp_path / "project"
+    (root / ".claude").mkdir(parents=True)
+    (root / ".claude" / "hooks").symlink_to(outside)
+    target = harness.TARGETS["claude"]
+
+    refused = harness.install(target, root)
+    hooks = {path for path, _data, _mode in harness.plan(target, root)} - {
+        path for path, _data, _mode in harness.plan(target, root, hooks=False)
+    }
+    assert {item.path for item in refused} == hooks
+    assert all(item.state.startswith("outside the project") for item in refused)
+
+
 def test_the_installer_needs_no_ledger(tmp_path):
     """Installing the harness is a thing to do before `init`, not after it."""
     assert not (tmp_path / "claims-ledger.toml").exists()

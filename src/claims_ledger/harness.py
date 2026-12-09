@@ -188,6 +188,17 @@ def wiring_path(target, root):
     return root / target.directory / target.wiring_file
 
 
+def wiring_boundary(target, root):
+    """The directory the wiring file has to stay inside.
+
+    The project root, except for codex, whose file is not in the project and is confined
+    to its own configuration home instead. One answer for `install`, which asks
+    containment of the file before the first one lands, and for `install_wiring`, which
+    asks it again at the write.
+    """
+    return wiring_path(target, root).parent if target.user_home else root
+
+
 def hook_command_prefix(target, root=None):
     if target.project_dir:
         return f"{target.project_dir}/{target.hooks}/"
@@ -211,8 +222,10 @@ def plan(target, root, hooks=None):
     """[(destination, bytes, mode)] for every file this install would write.
 
     Composed before anything is written, so that the containment question can be asked of
-    every name before the first one lands, and so that `harness list` can print where an
-    agent's files would go without writing any of them.
+    every name before the first one lands — an install that would refuse one of them writes
+    none of them (L0316-an-install-refused-for-one-name-writes-none-of-them, cites-as-live)
+    — and so that `harness list` can print where an agent's files would go without writing
+    any of them.
     """
     files = []
     for name in resources_or_refuse()[0]:
@@ -251,16 +264,29 @@ def install(target, root, hooks=None, force=False):
     installer that overwrites an edited hook is an installer nobody can re-run
     (L0182-an-install-writes-over-nothing-it-did-not-write, cites-as-live).
     """
+    planned = plan(target, root, hooks=hooks)
+    # Every name is asked where it really leads before the write, the question `init` and
+    # `hook --install` ask of theirs: a symlink planted at any of these paths is a write
+    # outside the project reported as a write inside it
+    # (L0193-a-write-is-confined-to-the-directory-it-belongs-to, cites-as-live). And every
+    # name is asked before the first one lands, the wiring file with them because it is
+    # written next: a hooks directory linked out of the project used to be found after the
+    # skills were in, leaving a refused install half done and, once the wiring went in
+    # after it, armed to run scripts that were never written. A refusal writes nothing
+    # (L0316-an-install-refused-for-one-name-writes-none-of-them, cites-as-live).
+    refused = [
+        Written(path, f"outside the project, at {outside}")
+        for path, _data, _mode in planned
+        if (outside := leaves_root(root, path)) is not None
+    ]
+    wiring = wiring_path(target, root)
+    outside = leaves_root(wiring_boundary(target, root), wiring)
+    if outside is not None:
+        refused.append(Written(wiring, f"outside the project, at {outside}"))
+    if refused:
+        return refused
     written = []
-    for path, data, mode in plan(target, root, hooks=hooks):
-        outside = leaves_root(root, path)
-        if outside is not None:
-            # Every name is asked where it really leads before the write, the question
-            # `init` and `hook --install` ask of theirs: a symlink planted at any of these
-            # paths is a write outside the project reported as a write inside it
-            # (L0193-a-write-is-confined-to-the-directory-it-belongs-to, cites-as-live).
-            written.append(Written(path, f"outside the project, at {outside}"))
-            continue
+    for path, data, mode in planned:
         if os.path.lexists(path):
             try:
                 same = path.is_file() and path.read_bytes() == data
@@ -307,7 +333,7 @@ def install_wiring(target, root):
     """
     text = wiring_json(target, root)
     path = wiring_path(target, root)
-    outside = leaves_root(path.parent if target.user_home else root, path)
+    outside = leaves_root(wiring_boundary(target, root), path)
     if outside is not None:
         return Written(path, f"outside the project, at {outside}")
     if os.path.lexists(path):

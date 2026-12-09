@@ -1190,7 +1190,13 @@ def cmd_harness(args, _ledger):
     target = harness.TARGETS[args.agent]
     try:
         written = harness.install(target, root, hooks=args.hooks, force=args.force)
-        wiring = harness.install_wiring(target, root)
+        refused = [item for item in written if item.state.startswith("outside")]
+        # A refused install has written nothing, and the wiring is not written after it:
+        # its refusal is already among what `install` returned when it was the wiring that
+        # leads out, and arming hooks that were never written would be the one half of the
+        # install that does damage
+        # (L0316-an-install-refused-for-one-name-writes-none-of-them, cites-as-live).
+        wiring = None if refused else harness.install_wiring(target, root)
     except harness.MissingResources as exc:
         print(f"claims-ledger: {exc}", file=sys.stderr)
         return 2
@@ -1200,6 +1206,18 @@ def cmd_harness(args, _ledger):
         print(
             f"claims-ledger: cannot install the harness under {root} ({exc.strerror or exc}: "
             f"{exc.filename or root})",
+            file=sys.stderr,
+        )
+        return 2
+    if refused:
+        for item in refused:
+            where = (
+                os.path.relpath(item.path, root) if item.path.is_relative_to(root) else item.path
+            )
+            print(f"left alone {where} ({item.state})", file=sys.stderr)
+        print(
+            f"claims-ledger: nothing was installed under {root}: every name is asked where it "
+            "leads before the first one is written, and the names above lead out of it.",
             file=sys.stderr,
         )
         return 2
