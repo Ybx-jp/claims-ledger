@@ -1538,3 +1538,26 @@ def _scaffold(project):
     before = {p.name for p in project.entries.glob("*.md")}
     assert project.cl("new", "a-law-these-tests-state") == 0
     return {p.name for p in project.entries.glob("*.md")} - before
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "issue #107: docs/SCHEMA.md says a distinction is not support, so an entry whose "
+        "every ground is one rests on nothing; an entry whose only ground is mistyped carries "
+        "no distinction and is told every ground is a `distinguishes` act"
+    ),
+)
+def test_a_mistyped_ground_is_not_reported_as_a_distinction(project, capsys):
+    project.cl("new", "mistyped-ground")
+    path = project.write_full_entry(project.entry("A0001-mistyped-ground.md"))
+    text = path.read_text(encoding="utf-8")
+    text = text.replace('- lab: docs/note-001.md § "Observation" @working\n', "")
+    text = text.replace("- source: fx-source · whole text\n\n## Warrant",
+                        "- sorce: fx-source · whole text\n\n## Warrant")
+    path.write_text(text, encoding="utf-8")
+    capsys.readouterr()
+    assert project.cl("validate") == 1
+    out = capsys.readouterr()
+    assert "is not a typed pointer" in out.out + out.err
+    assert "every ground is a `distinguishes` act" not in out.out + out.err
