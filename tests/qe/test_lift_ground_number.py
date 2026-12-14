@@ -2,8 +2,6 @@
 
 import subprocess
 
-import pytest
-
 from claims_ledger import cli
 
 MODULE = '''"""A module."""
@@ -20,17 +18,24 @@ def {name}(root, agent):
 
 def git(root, *args):
     subprocess.run(
-        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@e",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True, text=True,
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="issue #133: held to cmd_lift, which lists the grounds numbered from 1 and says "
-    "'name one with --ground N'; --ground 0 and -1 lift ground 1 at exit 0",
-)
 def test_ground_zero_lifts_nothing(tmp_path):
     root = tmp_path / "project"
     root.mkdir()
