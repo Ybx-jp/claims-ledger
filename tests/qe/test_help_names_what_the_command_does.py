@@ -11,11 +11,6 @@ def git(root, *args):
     subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="#138: `hook --help` says --install will 'write it to .git/hooks/pre-commit', "
-    "and under core.hooksPath the install writes somewhere else",
-)
 def test_the_install_help_names_where_the_install_writes(tmp_path, capsys):
     root = tmp_path / "project"
     root.mkdir()
