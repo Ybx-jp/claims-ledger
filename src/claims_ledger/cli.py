@@ -32,7 +32,7 @@ from . import (
     validate,
 )
 from .authoring import AuthoringError, refuse_to_write_outside_the_root
-from .config import ConfigError, leaves_root
+from .config import CONFIG_FILENAMES, PYPROJECT, TABLE, ConfigError, leaves_root, resolved
 from .schema import (
     LedgerError,
     by_id,
@@ -1007,10 +1007,47 @@ def cmd_source(args, ledger):
     return 0
 
 
+def init_targets(args):
+    """(the project root, the configuration file) `init` writes, as every later command
+    given the same `--root` and `--config` will find them.
+
+    `--config` names the file to use, so it is the file init writes; the root defaults to
+    that file's directory, which is the root the loader gives it. The directory is
+    resolved and the name is not, so a link at the name itself is still the containment
+    question's to answer and not silently followed here.
+    """
+    if args.config is None:
+        root = resolved(args.root or Path.cwd())
+        return root, root / CONFIG_FILENAMES[0]
+    named = Path(args.config)
+    config_path = resolved(named.parent, what="the configuration file's directory") / named.name
+    return resolved(args.root) if args.root else config_path.parent, config_path
+
+
 def cmd_init(args, _ledger):
-    root = Path(args.root or Path.cwd()).resolve()
+    root, config_path = init_targets(args)
     ledger_dir = root / args.ledger
-    config_path = root / "claims-ledger.toml"
+    # `--config` is the configuration file to use, and init used to write
+    # `<root>/claims-ledger.toml` whatever it named, report success, and leave the next
+    # command given the same option to fail on a file that was never written. It writes
+    # the file named or refuses to write anything
+    # (L0318-init-writes-the-configuration-it-is-named, cites-as-live).
+    if config_path.name == PYPROJECT:
+        print(
+            f"claims-ledger: init writes a configuration file of its own and not a "
+            f"[tool.{TABLE}] table into {config_path}; name another file, or add the table "
+            "to it by hand",
+            file=sys.stderr,
+        )
+        return 2
+    if not config_path.is_relative_to(root):
+        print(
+            f"claims-ledger: the configuration {config_path} is outside the project root "
+            f"{root}; init writes only under the root it scaffolds, so give --root a "
+            "directory that holds it",
+            file=sys.stderr,
+        )
+        return 2
     if config_path.exists() and not args.force:
         print(f"{config_path} already exists; pass --force to write over it", file=sys.stderr)
         return 1
@@ -1059,6 +1096,7 @@ def cmd_init(args, _ledger):
         write_text_atomically(ignore, CACHE_IGNORE)
         if not registry.exists():
             write_text_atomically(registry, "")
+        config_path.parent.mkdir(parents=True, exist_ok=True)
         write_text_atomically(
             config_path, CONFIG_TEMPLATE.format(ledger=args.ledger, code=CODE_RECIPE)
         )
@@ -1071,7 +1109,15 @@ def cmd_init(args, _ledger):
         return 2
     print(f"wrote {config_path}")
     print(f"created {ledger_dir}/entries, {ledger_dir}/cache and {registry}")
-    print("Next: `claims-ledger new <slug>`, then `claims-ledger check`.")
+    # A file named with `--config` is one no search is sure to find, and a root that is
+    # not its directory is one the loader does not default to, so the commands that come
+    # next are printed with the options that reach what was just written.
+    options = ""
+    if args.config is not None:
+        if root != config_path.parent:
+            options += f" --root {shlex.quote(str(root))}"
+        options += f" --config {shlex.quote(str(config_path))}"
+    print(f"Next: `claims-ledger{options} new <slug>`, then `claims-ledger{options} check`.")
     return 0
 
 

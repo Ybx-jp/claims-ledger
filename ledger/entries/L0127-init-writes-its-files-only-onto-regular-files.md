@@ -43,6 +43,10 @@ none
   evidence: code: src/claims_ledger/cli.py § "cmd_init" =sha256:495e4593ec7e2f4039b52648b71a0f3cb9c39669dcfd9b9e0b35ce122596e5a3
   note: cmd_init passes the `code` recipe into the config template as a value instead of carrying it inside the template text; what init writes onto which files, and the containment question it asks of each name, are untouched
 
+- 2026-12-15T21:38:11-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/cli.py § "cmd_init" =sha256:7f3bb2490eac107e38db604a9320752222d78132ca4d25056eb2049e9097b914
+  note: cmd_init takes its configuration path from init_targets and may now create the directory that holds it; the configuration and the cache ignore file are still refused when something other than a regular file is at the name, before anything is written
+
 ## References
 
 - src/claims_ledger/cli.py · standing · cites-as-live

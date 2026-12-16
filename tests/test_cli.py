@@ -1392,3 +1392,37 @@ def test_a_document_the_index_could_not_be_read_for_is_a_failure_not_a_clean_run
     assert project.cl("references", "--cached") == 1
     out = capsys.readouterr().out
     assert "could not be read from the index" in out, out
+
+
+def test_init_writes_the_configuration_it_is_named(tmp_path, capsys):
+    """`--config` is the file to use, so it is the file init writes, and the next command
+    given the same options opens what was written. init used to write
+    `<root>/claims-ledger.toml` whatever it was named and exit 0 (#140)."""
+    root = tmp_path / "project"
+    root.mkdir()
+    named = root / "conf" / "ledger.toml"
+    assert cli.main(["--root", str(root), "--config", str(named), "init"]) == 0
+    out = capsys.readouterr().out
+    assert named.is_file()
+    assert not (root / "claims-ledger.toml").exists()
+    assert (root / "ledger" / "entries").is_dir()
+    assert f"--config {named}" in out
+    assert cli.main(["--root", str(root), "--config", str(named), "status"]) == 0
+    # Without --root the root is the named file's directory, as the loader has it.
+    alone = tmp_path / "elsewhere" / "ledger.toml"
+    assert cli.main(["--config", str(alone), "init"]) == 0
+    assert (alone.parent / "ledger" / "entries").is_dir()
+    assert cli.main(["--config", str(alone), "status"]) == 0
+
+
+@pytest.mark.parametrize(
+    "name", ["pyproject.toml", "../outside.toml"], ids=["a-pyproject", "outside-the-root"]
+)
+def test_init_named_a_configuration_it_cannot_write_writes_nothing(tmp_path, capsys, name):
+    """A pyproject.toml is not a file init writes whole, and a file outside the root is
+    not one it scaffolds; each is refused before anything lands."""
+    root = tmp_path / "project"
+    root.mkdir()
+    assert cli.main(["--root", str(root), "--config", str(root / name), "init"]) == 2
+    assert "claims-ledger:" in capsys.readouterr().err
+    assert sorted(tmp_path.rglob("*")) == [root]
