@@ -428,7 +428,12 @@ def build_parser():
     i.add_argument("--force", action="store_true", help="write over an existing configuration")
 
     h = sub.add_parser("hook", help="the pre-commit hook that runs the checkers")
-    h.add_argument("--install", action="store_true", help="write it to .git/hooks/pre-commit")
+    h.add_argument(
+        "--install",
+        action="store_true",
+        help="write it as `pre-commit` in the directory git runs hooks from, which is "
+        "core.hooksPath when that is set",
+    )
     h.add_argument(
         "--force", action="store_true", help="replace a pre-commit hook that is already there"
     )
