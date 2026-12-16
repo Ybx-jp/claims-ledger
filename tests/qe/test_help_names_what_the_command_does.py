@@ -28,7 +28,8 @@ def test_the_install_help_names_where_the_install_writes(tmp_path, capsys):
     with pytest.raises(SystemExit):
         cli.main(["hook", "--help"])
     line = next(
-        ln.strip() for ln in capsys.readouterr().out.splitlines()
+        ln.strip()
+        for ln in capsys.readouterr().out.splitlines()
         if ln.strip().startswith("--install")
     )
     assert ".git/hooks/pre-commit" not in line
