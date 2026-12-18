@@ -2,8 +2,6 @@
 
 import subprocess
 
-import pytest
-
 from claims_ledger import resolve
 from claims_ledger.schema import open_ledger
 
@@ -15,12 +13,6 @@ def head(root):
     return out.stdout.strip()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="151: a pin 'written as a bare object name, which is what `freshness --write` "
-    "and the authoring commands produce' is a candidate for the rewritten-history reading, "
-    "and a sixty-four-hex one in a sha256 repository is not",
-)
 def test_a_sha256_pin_a_rewrite_dropped_is_named_a_rewritten_history(project):
     project.git("init", "-q", "--object-format=sha256")
     project.git("add", "-A")
@@ -45,7 +37,9 @@ def test_a_sha256_pin_a_rewrite_dropped_is_named_a_rewritten_history(project):
     project.git("reflog", "expire", "--expire=now", "--all")
     project.git("gc", "-q", "--prune=now")
     for gone in (pin, old):
-        assert subprocess.run(["git", "-C", str(project.root), "cat-file", "-e", gone]).returncode
+        assert subprocess.run(
+            ["git", "-C", str(project.root), "cat-file", "-e", gone], check=False
+        ).returncode
     got = [
         r.message
         for r in resolve.run(open_ledger(root=project.root))
