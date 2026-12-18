@@ -548,3 +548,19 @@ def test_n_a_pin_that_is_a_blob_is_not_reported_as_a_commit_that_is_gone(project
     got = [(r.outcome, r.message) for r in resolve.run(p.ledger())]
     assert [o for o, _ in got] == ["fail"], f"the pointer must still fail: {got}"
     assert "is a blob, not a commit" in got[0][1], f"a blob pin was misdiagnosed: {got}"
+
+
+def test_o_a_sixty_four_hex_pin_in_a_sha1_repository_is_not_a_rewritten_history(project):
+    """`OBJECT_NAME` admits sixty-four hex so that a sha256 repository's pins reach the
+    rewritten-history reading (#151). In a sha1 repository a name that wide never named an
+    object, and `rev-parse --disambiguate` answers it with no candidates — the same answer
+    it gives a commit that is gone — so the width is asked of the repository and not read
+    off that silence.
+    """
+    p = make_pinned(project, pin_text="a" * 64)
+    assert _git(p.root, "rev-parse", "--show-object-format")[1].strip() == "sha1"
+    got = [(r.outcome, r.message) for r in resolve.run(p.ledger())]
+    pin = [m for o, m in got if o == "fail" and "does not resolve" in m]
+    assert len(pin) == 1, f"the pointer must still fail, exactly once: {got}"
+    assert "git cannot resolve" in pin[0], f"a pin no wider hash wrote was misread: {pin}"
+    assert "squashed" not in pin[0], f"it named a rewrite that did not happen: {pin}"
