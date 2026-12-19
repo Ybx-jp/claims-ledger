@@ -482,6 +482,41 @@ def test_lift_names_the_grounds_when_there_is_more_than_one(lifted, capsys):
     assert "--ground" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(("grounds", "named"), [(2, "0"), (2, "-1"), (2, "3"), (1, "2")])
+def test_a_lift_refuses_a_ground_number_it_did_not_list(lifted, capsys, grounds, named):
+    """0 and -1 lifted ground 1, and a number past the count was reported as a bug (#133)."""
+    root = lifted.root
+    (root / "pkg" / "two.py").write_text(MODULE.replace("install", "other"), encoding="utf-8")
+    if grounds == 2:
+        path = lifted.entry("A0001-first.md")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(
+            text.replace(
+                "- source: fx-source · whole text",
+                '- code: pkg/two.py § "other" =?\n- source: fx-source · whole text',
+            ),
+            encoding="utf-8",
+        )
+        assert lifted.cl("sha", "--write", "--force", str(path)) == 0
+    lifted.git("add", "-A")
+    lifted.git("commit", "-qm", "second ground")
+    before = {p: p.read_text(encoding="utf-8") for p in (root / "pkg").iterdir()}
+    entry_before = lifted.entry("A0001-first.md").read_text(encoding="utf-8")
+    capsys.readouterr()
+    assert lifted.cl("lift", "A0001-first", "--ground", named, "--write") == 2
+    err = capsys.readouterr().err
+    assert f"has no sectioned ground {named}" in err
+    assert f"1 to {grounds}" in err
+    assert "bug" not in err
+    assert {p: p.read_text(encoding="utf-8") for p in (root / "pkg").iterdir()} == before
+    assert lifted.entry("A0001-first.md").read_text(encoding="utf-8") == entry_before
+    if grounds == 2:
+        assert lifted.cl("lift", "A0001-first", "--ground", "2", "--write") == 0
+        assert "differences" not in (root / "pkg" / "two.py").read_text(encoding="utf-8")
+        first = root / "pkg" / "mod.py"
+        assert first.read_text(encoding="utf-8") == before[first]
+
+
 def test_a_witness_git_cannot_be_asked_about_says_so(project):
     """The branch between `no version holds it` and `nobody looked`: a ledger with no
     repository has no history to search, and that is a check that could not run rather

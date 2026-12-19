@@ -43,6 +43,10 @@ none
   evidence: code: src/claims_ledger/cli.py § "cmd_lift" =sha256:2441087d63ae9b2560f370e35a965436967ae946643e9e7ab656fcfd4bc974a9
   note: cmd_lift grew the marker and the References row a lift now writes, and names both in the dry run beside the prose; the writes stay behind --write and the run without it still reports and returns, so the assertion is unaffected
 
+- 2026-12-13T15:07:30-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/cli.py § "cmd_lift" =sha256:7f281385db6037dbf219d3d3a4a67c7dcae649835e2bb6b11c4f6133005a59ae
+  note: cmd_lift now refuses a --ground number outside 1 to the count before it reads anything (#133, L0317); the writes stay behind --write and the run without it still reports and returns, so the assertion is unaffected
+
 ## References
 
 - src/claims_ledger/cli.py · standing · cites-as-live

@@ -801,12 +801,25 @@ def cmd_lift(args, ledger):
             f"claims-ledger: {entry.id} rests on no sectioned ground to lift from", file=sys.stderr
         )
         return 2
-    if len(sectioned) > 1 and args.ground is None:
-        print(
-            f"claims-ledger: {entry.id} rests on {len(sectioned)} sectioned grounds; "
-            "name one with --ground N",
-            file=sys.stderr,
+    # The grounds are numbered from 1 to the count, and a number naming none of them is
+    # refused before anything is read: an index would take 0 as ground 1 and a negative
+    # number as one counted from the end, and lift a ground the user did not name; and a
+    # number past the count is the user's slip, not the tool's bug
+    # (L0317-a-lift-refuses-a-ground-number-it-did-not-list, cites-as-live).
+    if args.ground is None:
+        problem = (
+            f"rests on {len(sectioned)} sectioned grounds; name one with --ground N"
+            if len(sectioned) > 1
+            else None
         )
+    elif not 1 <= args.ground <= len(sectioned):
+        problem = (
+            f"has no sectioned ground {args.ground}; --ground names one of 1 to {len(sectioned)}"
+        )
+    else:
+        problem = None
+    if problem:
+        print(f"claims-ledger: {entry.id} {problem}", file=sys.stderr)
         for i, p in enumerate(sectioned, start=1):
             print(f'  {i}  {p.type}: {p.target} § "{p.section}"', file=sys.stderr)
         return 2
