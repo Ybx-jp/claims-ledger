@@ -116,8 +116,11 @@ def pinned_evidence(entry, config):
 # A pin written as a bare object name, which is what `freshness --write` and the authoring
 # commands produce. Only these are candidates for the rewritten-history reading: a hex name
 # git does not have may be a commit that is gone, where `HEAD@{99}` or a deleted branch is a
-# revision expression that never named one here.
-OBJECT_NAME = re.compile(r"\A[0-9a-f]{7,40}\Z")
+# revision expression that never named one here. Sixty-four wide and not forty, because a
+# repository created with `--object-format=sha256` writes its pins at that width and a
+# rewrite there drops a commit exactly as it does in a sha1 one; `why_not` asks the
+# repository's hash before it lets a name wider than forty stand for an object.
+OBJECT_NAME = re.compile(r"\A[0-9a-f]{7,64}\Z")
 
 
 def why_not(ledger, p):
@@ -167,6 +170,17 @@ def why_not(ledger, p):
         return f"git could not be asked what {p.pin} is ({obj.why})"
     if not OBJECT_NAME.match(p.pin):
         return f"git cannot resolve {p.pin} to an object in this repository"
+    # A name wider than forty is an object name only where the hash is that wide. In a sha1
+    # repository `--disambiguate` answers a sixty-four-hex name with no candidates, which is
+    # what it says of a commit that is gone, so the width is asked of the repository rather
+    # than read off that silence, and a hash git did not name is not taken to be sha256
+    # (L0319-a-rewritten-history-is-diagnosed-at-either-hash-width, cites-as-live).
+    if len(p.pin) > 40:
+        fmt = git_call(repo, "rev-parse", "--show-object-format")
+        if fmt.code is None:
+            return f"git could not be asked how wide an object name is here ({fmt.why})"
+        if fmt.out.strip() != "sha256":
+            return f"git cannot resolve {p.pin} to an object in this repository"
     # `--disambiguate` and not the error text: git's last stderr line for an ambiguous
     # prefix is `fatal: Not a valid object name`, the same line it prints for one that is
     # simply absent — the candidates go to earlier `hint:` lines that `git_call` drops.
