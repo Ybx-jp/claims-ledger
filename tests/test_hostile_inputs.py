@@ -1540,14 +1540,6 @@ def _scaffold(project):
     return {p.name for p in project.entries.glob("*.md")} - before
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "issue #87: README: A file the user maintains that cannot be read or parsed — an "
-        "entry that is not UTF-8, a `sources.jsonl` line that is not JSON — raises "
-        "`LedgerError`, naming the file and the line. ... nothing reaches a user as a traceback"
-    ),
-)
 @pytest.mark.parametrize(
     "row",
     ['{"id": "a"}', '{"id": "a", "bytes": 5}', '{"id": "a", "bytes": null}', '{"id": ["x"]}'],
