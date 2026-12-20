@@ -242,6 +242,41 @@ def test_a_registry_row_without_an_id_is_reported(project, capsys):
     assert "registry row has no `id`" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("row", "field"),
+    [
+        ('{"id": ["x"]}', "`id` that is not a string"),
+        ('{"id": "a", "bytes": 5}', "`bytes` that is not a string"),
+        ('{"id": "a", "sha256": null}', "`sha256` that is not a string"),
+        ('{"id": "a", "sha256": "x", "authors": "Smith"}', "`authors` that is not a list"),
+        ('{"id": "a", "sha256": "x", "authors": [3]}', "`authors` that is not a list"),
+    ],
+)
+def test_a_registry_field_of_the_wrong_type_names_its_line(project, capsys, row, field):
+    """Every reader of a row trusts these fields' types — a path is built from `bytes`
+    and `sha256`, an author is matched as a word — so the wrong type is the line failing
+    to parse, reported where it is and not left to surface as an `unexpected` TypeError
+    in whichever reader meets it first (issue #87)."""
+    registry = project.root / "ledger" / "sources.jsonl"
+    registry.write_text('{"id": "ok", "sha256": "x"}\n' + row + "\n", encoding="utf-8")
+    assert project.cl("check") == 2
+    err = capsys.readouterr().err
+    assert "sources.jsonl:2" in err
+    assert field in err
+    assert "unexpected" not in err
+
+
+def test_a_registry_row_naming_neither_bytes_nor_a_sha256_cannot_run(project, capsys):
+    """Not a parse error — every field present has its type — but a row with nothing to
+    find its bytes by, which is the documented "the check could not run"."""
+    registry = project.root / "ledger" / "sources.jsonl"
+    registry.write_text('{"id": "a", "type": "paper"}\n', encoding="utf-8")
+    assert project.cl("source", "list") == 1
+    out = capsys.readouterr()
+    assert "names neither bytes nor a sha256" in out.out
+    assert "unexpected" not in out.err
+
+
 def test_load_registry_names_the_offending_line(tmp_path):
     path = tmp_path / "sources.jsonl"
     path.write_text('{"id": "a"}\n\n{"id": "b"}\nbroken\n', encoding="utf-8")

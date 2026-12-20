@@ -2570,8 +2570,25 @@ def _registry_rows(text, path):
             raise LedgerError(f"{path}:{lineno}: not a JSON object ({exc.msg})") from exc
         if not isinstance(row, dict) or not row.get("id"):
             raise LedgerError(f"{path}:{lineno}: registry row has no `id`")
+        shape = _registry_row_shape(row)
+        if shape is not None:
+            raise LedgerError(f"{path}:{lineno}: registry row {shape}")
         rows[row["id"]] = row
     return rows
+
+
+def _registry_row_shape(row):
+    """What is wrong with the type of a field the checkers read from a registry row, or
+    None. A row is the user's to write, so a field of the wrong type is the file failing to
+    parse at that line and not a finding about a source: `id` keys the registry, `bytes`
+    and `sha256` name a path, and every author is matched as a word in a sentence."""
+    for key in ("id", "bytes", "sha256"):
+        if key in row and not isinstance(row[key], str):
+            return f"has `{key}` that is not a string"
+    authors = row.get("authors", [])
+    if not isinstance(authors, list) or not all(isinstance(a, str) for a in authors):
+        return "has `authors` that is not a list of strings"
+    return None
 
 
 def source_bytes(row, ledger):
@@ -2579,6 +2596,8 @@ def source_bytes(row, ledger):
     cache keyed by sha256 (real sources); either way the hash must match the row."""
     if "bytes" in row:
         candidate = ledger.tree / row["bytes"]
+    elif "sha256" not in row:
+        return None, f"registry row {row['id']} names neither bytes nor a sha256"
     elif ledger.cache:
         candidate = ledger.cache / row["sha256"]
     else:
