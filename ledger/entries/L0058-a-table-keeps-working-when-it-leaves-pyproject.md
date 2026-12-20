@@ -34,6 +34,10 @@ none
 
 ## Verdicts
 
+- 2026-12-19T22:58:18-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/config.py § "_read_table" =sha256:6e3e2418af6460867593383c841ef37c8ce5c7ae6d3dd62c822740e00b555b9c
+  note: re-read after the commit that fixes issue 160. _read_table still returns the parsed document when the file has no tool.claims-ledger table and the nested table when it has one, so a table written in either layout reads as the configuration it is; what it gained is a refusal of a file that writes keys in both, which is neither of the two layouts this claim is about. Its keys used to be dropped unread, and L0320 states the refusal. The assertion holds as written.
+
 ## References
 
 - src/claims_ledger/config.py · standing · cites-as-live

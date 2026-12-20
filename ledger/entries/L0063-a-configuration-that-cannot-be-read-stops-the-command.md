@@ -37,6 +37,10 @@ none
 
 ## Verdicts
 
+- 2026-12-19T22:58:18-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/config.py § "_read_table" =sha256:6e3e2418af6460867593383c841ef37c8ce5c7ae6d3dd62c822740e00b555b9c
+  note: re-read after the commit that fixes issue 160. The read and parse of a standalone file are untouched and still turn an OSError or a TOMLDecodeError into a ConfigError naming the file, and the pyproject branch still refuses a file with no table. The section gained one more ConfigError, for keys written beside a nested table (L0320), which refuses a file rather than defaulting past it and so leaves this claim as it was.
+
 ## References
 
 - src/claims_ledger/config.py · standing · cites-as-live

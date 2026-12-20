@@ -4,6 +4,8 @@ A misconfigured ledger that checks nothing is worse than none, so the loader rai
 rather than defaulting past a key it does not understand.
 """
 
+import re
+
 import pytest
 
 from claims_ledger.config import (
@@ -51,6 +53,21 @@ def test_a_pyproject_counts_only_when_it_carries_the_table(tmp_path):
 def test_the_table_may_be_nested_or_bare_in_a_standalone_file(tmp_path):
     write(tmp_path / "claims-ledger.toml", '[tool.claims-ledger]\nledger = "nested"\n')
     assert load_config(root=tmp_path).ledger_dir == tmp_path / "nested"
+
+
+@pytest.mark.parametrize(
+    ("text", "named"),
+    [
+        ('ledger = "top"\n[tool.claims-ledger]\ncache = "c"\n', "ledger"),
+        ('ledgr = "typo"\n[tool.claims-ledger]\nledger = "nested"\n', "ledgr"),
+        ('[tool.claims-ledger]\nledger = "nested"\n[tool.ruff]\nline-length = 1\n', "tool.ruff"),
+    ],
+    ids=["a-known-key", "a-misspelling", "a-sibling-tool-table"],
+)
+def test_a_key_beside_the_nested_table_is_refused_by_name(tmp_path, text, named):
+    write(tmp_path / "claims-ledger.toml", text)
+    with pytest.raises(ConfigError, match=rf"key\(s\) {re.escape(named)} sit outside"):
+        load_config(root=tmp_path)
 
 
 def test_an_unknown_key_is_an_error(tmp_path):

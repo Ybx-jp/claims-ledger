@@ -211,7 +211,24 @@ def _read_table(path):
     # A standalone file may use the bare keys or nest them under [tool.claims-ledger],
     # so a table lifted out of a pyproject.toml keeps working when it is moved
     # (L0058-a-table-keeps-working-when-it-leaves-pyproject, cites-as-live).
-    return data.get("tool", {}).get(TABLE, data)
+    tools = data.get("tool")
+    if not isinstance(tools, dict) or TABLE not in tools:
+        return data
+    nested = tools[TABLE]
+    # A file that nests its table and also writes keys beside it would have those keys
+    # read by nothing, so they are refused by name rather than dropped: a top-level
+    # `ledger` the file meant, and a misspelling beside it, would otherwise leave the
+    # checks running under defaults nobody wrote
+    # (L0320-a-standalone-file-refuses-keys-beside-its-nested-table, cites-as-live).
+    stray = sorted(k for k in data if k != "tool")
+    stray += sorted(f"tool.{k}" for k in tools if k != TABLE)
+    if stray:
+        raise ConfigError(
+            f"{path}: key(s) {', '.join(stray)} sit outside [tool.{TABLE}], which this "
+            f"file also has, and would be ignored; put every setting in one of the two "
+            f"layouts"
+        )
+    return nested
 
 
 KEYS = {
