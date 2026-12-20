@@ -389,7 +389,10 @@ a project that changed them would no longer be running the checks the corpus pro
 
 An unknown key is an error rather than a silent no-op: a misspelled key that quietly
 changes nothing is how a project ends up unchecked
-(L0003-unknown-configuration-key-is-an-error, cites-as-live).
+(L0003-unknown-configuration-key-is-an-error, cites-as-live). A standalone file may hold
+its keys bare or under `[tool.claims-ledger]`, but not both: once the table is there, a key
+written beside it would be read by nothing, so it is refused by name too
+(L0320-a-standalone-file-refuses-keys-beside-its-nested-table, cites-as-live).
 
 Every path a configuration names — `ledger`, `entries`, `registry`, `cache`, and the
 `documents` globs — has to stay under the project root
