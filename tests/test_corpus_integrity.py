@@ -89,6 +89,28 @@ def test_a_filter_that_matches_something_still_runs_it(capsys):
     assert "1/1 seeds pass" in out
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="#114: corpus/README.md — `checker` is one of `validate`, `resolve`, "
+    "`references`, `propagate`, `freshness` — the five programs that live beside this "
+    "directory — or `review`; a row outside that vocabulary is dropped, not refused",
+)
+def test_a_row_naming_no_known_checker_outcome_is_not_a_pass(tmp_path):
+    root = tmp_path / "corpus"
+    (root / "seeds").mkdir(parents=True)
+    seed = root / "seeds" / "K01-measured-claim"
+    shutil.copytree(CORPUS / "seeds" / "K01-measured-claim", seed)
+    shutil.copytree(CORPUS / "fixtures", root / "fixtures")
+    shutil.copyfile(CORPUS / "sources.jsonl", root / "sources.jsonl")
+    exp = json.loads((seed / "expected.json").read_text(encoding="utf-8"))
+    exp["expect"].append(
+        {"checker": "resolve", "outcome": "FAIL", "where": "A0001 Backing quote 1", "why": "x"}
+    )
+    (seed / "expected.json").write_text(json.dumps(exp), encoding="utf-8")
+    ok, lines, _ = corpus_run.run_seed(seed, root)
+    assert not ok, "a row demanding a resolve failure nothing produced let the seed pass"
+
+
 # ---------------------------------------------------------------------------
 # Expectation rows: one row, one report.
 # ---------------------------------------------------------------------------
