@@ -233,3 +233,27 @@ def test_a_git_that_cannot_say_whether_the_entry_is_committed_is_a_failure(
     assert (outcome, part) == ("fail", "Grounds 1")
     assert "whether A0001-fraction-law is committed could not be established" in message
     assert "sha --write" not in message
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="BUG (issue #103): under --cached `digest_in_tree` reads the index through "
+    "`git_call`, which decodes with replacement, so a staged artifact that is not UTF-8 "
+    "resolves where the working-tree read refuses it; resolve.py's own rule for the index "
+    "read beside it: `Decoding with replacement here would resolve a staged artifact that "
+    "is not UTF-8, where the working-tree read reports it as a pointer that does not "
+    "resolve — the same file answered two ways by one flag.`",
+)
+def test_a_staged_artifact_that_is_not_utf8_does_not_resolve_under_the_flag(project):
+    from claims_ledger.schema import blob_text, section_digest
+
+    data = NOTE.encode("utf-8").replace(b"0.04.", b"0.04 \xe9.")
+    project.git("init", "-q")
+    (project.root / "docs" / "note-001.md").write_bytes(data)
+    config = open_ledger(root=project.root).config
+    entry_by_value(project, digest=section_digest(blob_text(data), config, "lab", "Observation"))
+    project.git("add", "-A")
+    ((outcome, _, message),) = reports(project)
+    assert outcome == "fail" and "not UTF-8" in message
+    cached = [r.outcome for r in resolve.run(open_ledger(root=project.root), cached=True)]
+    assert cached == ["fail"]
