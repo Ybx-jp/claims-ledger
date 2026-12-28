@@ -13,7 +13,6 @@ import subprocess
 from datetime import datetime
 
 import pytest
-
 from test_git_degradation import _shim_git_that_cannot
 
 from claims_ledger import freshness, resolve, validate
@@ -326,7 +325,9 @@ def test_sha_write_fills_no_warrant_bullet_that_reads_as_the_pointer(project):
     path = entry_with(project)
     text = path.read_text(encoding="utf-8")
     prose = '- lab: docs/note-001.md § "Observation" =?'
-    path.write_text(text.replace("## Warrant\n\n", f"## Warrant\n\n{prose}\n\n", 1), encoding="utf-8")
+    path.write_text(
+        text.replace("## Warrant\n\n", f"## Warrant\n\n{prose}\n\n", 1), encoding="utf-8"
+    )
     commit_all(project, "claim, with a pending-looking bullet in the Warrant")
     frozen = path.read_text(encoding="utf-8").partition("<!-- APPEND")[0]
     append(project, reading("?"))
@@ -334,3 +335,21 @@ def test_sha_write_fills_no_warrant_bullet_that_reads_as_the_pointer(project):
     after = path.read_text(encoding="utf-8")
     assert after.partition("<!-- APPEND")[0] == frozen
     assert f"  evidence: {ground(project)[2:]}" in after
+
+
+def test_sha_write_fills_the_ground_and_not_the_warrant_bullet_that_repeats_it(project):
+    """Splitting the fill at the APPEND marker alone would pass the case above and fail
+    this one: the ground and the bullet are the same line, both in the frozen region, and
+    only the section says which is the pointer. The file is CRLF, since the sections are
+    found in the text as the file holds it."""
+    path = entry_with(project)
+    bullet = '- lab: docs/note-001.md § "Observation" =?'
+    # Put back to pending here: `entry_with` stamps the entry, which fills it.
+    text = path.read_text(encoding="utf-8").replace(ground(project), bullet)
+    text = text.replace("## Warrant\n\n", f"## Warrant\n\n{bullet}\n\n", 1)
+    path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+    assert project.cl("sha", "--write", str(path)) == 0
+    after = path.read_bytes().decode("utf-8")
+    assert f"## Grounds\r\n\r\n{ground(project)}\r\n" in after
+    assert f"## Warrant\r\n\r\n{bullet}\r\n" in after
+    assert "\n" not in after.replace("\r\n", "")

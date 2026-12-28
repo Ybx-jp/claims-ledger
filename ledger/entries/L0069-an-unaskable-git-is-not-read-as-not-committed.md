@@ -74,7 +74,9 @@ none
 - 2026-09-20T15:29:43-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:dc432bfba68ca4abf7a71c020848faa150b2a34a30b9c5f0336d40c128d4accc
   note: re-read after the commit that widens what `is_committed` asks. This section calls it and is otherwise untouched; the call now takes the ledger rather than the repository, because the walk is kept on the ledger for the run. a git that could not be asked is still None and never a no — the walk failing is the one bit that says so.
-
+- 2026-12-27T22:53:12-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:7ba1ca3aade541fc41a59555c776ae0fbdff55daa9aea64a94977238c8fba990
+  note: re-read after the fill of a pending anchor was confined to the Grounds and Verdicts sections (issue #93), the only place this section moved. is_committed is called as before, and an answer git could not give still raises before anything is written.
 
 ## References
 

@@ -1301,6 +1301,23 @@ class Entry:
         return [v for v in self.verdicts if v.status == "superseded"]
 
 
+def section_bounds(text):
+    """[(name, start, end)] for every section of an entry, in file order, each running
+    from the end of its heading to the next one.
+
+    Offsets and not text, for the writer that has to change a line inside one section and
+    leave the same line alone in another: it reads the file with its own line endings, so
+    it cannot search for a chunk the parser took from the normalized text.
+    """
+    fences = fenced_spans(text)
+    matches = [m for m in HEADING_RE.finditer(text) if not _in_a_fence(fences, m.start())]
+    bounds = []
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        bounds.append((m.group(1), m.end(), end))
+    return bounds
+
+
 def _split_sections(body):
     """(section names in file order, name -> body).
 
@@ -1312,12 +1329,8 @@ def _split_sections(body):
     verdict read as `open`, and `references` would then let a document cite it as live.
     """
     order, sections = [], {}
-    fences = fenced_spans(body)
-    matches = [m for m in HEADING_RE.finditer(body) if not _in_a_fence(fences, m.start())]
-    for i, m in enumerate(matches):
-        name = m.group(1)
-        end = matches[i + 1].start() if i + 1 < len(matches) else len(body)
-        chunk = body[m.end() : end]
+    for name, start, end in section_bounds(body):
+        chunk = body[start:end]
         order.append(name)
         sections[name] = chunk.replace(APPEND, "") if name == "Backing" else chunk
     return order, sections
