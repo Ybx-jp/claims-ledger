@@ -20,9 +20,21 @@ def one(root, agent):
 
 def git(root, *args):
     subprocess.run(
-        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@e",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True, text=True,
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -58,19 +70,23 @@ def project(tmp_path):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="issue #173: held to lift --patch help, 'write a reverse patch here, to put the prose back'; git apply calls the patch corrupt when the file has no final newline",
+    reason="issue #173: held to lift --patch help, 'write a reverse patch here, to put the prose "
+    "back'; git apply calls the patch corrupt when the file has no final newline",
 )
 def test_reverse_patch_applies_to_a_file_without_a_final_newline(tmp_path, capsys):
-    root, cl, entry = project(tmp_path)
+    root, cl, _entry = project(tmp_path)
     patch = tmp_path / "back.patch"
     assert cl("lift", "A0001-first", "--write", "--patch", str(patch)) == 0
     applied = subprocess.run(
-        ["git", "-C", str(root), "apply", "--check", str(patch)], capture_output=True, text=True
+        ["git", "-C", str(root), "apply", "--check", str(patch)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     print(applied.stderr)
     assert applied.returncode == 0, applied.stderr
     subprocess.run(["git", "-C", str(root), "apply", str(patch)], check=True)
     restored = subprocess.run(
-        ["git", "-C", str(root), "diff", "--quiet", "HEAD", "--", "pkg/one.py"]
+        ["git", "-C", str(root), "diff", "--quiet", "HEAD", "--", "pkg/one.py"], check=False
     )
     assert restored.returncode == 0, "the patch applied but did not restore pkg/one.py"
