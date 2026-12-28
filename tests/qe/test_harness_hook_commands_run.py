@@ -4,17 +4,9 @@ import json
 import os
 import subprocess
 
-import pytest
-
 from claims_ledger import cli, harness
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="issue #119: held to harness.py, 'the hook scripts have to become real files at "
-    "real paths before any agent can execute them' — an unquoted $CLAUDE_PROJECT_DIR splits "
-    "on a space and names no file",
-)
 def test_claude_hook_command_survives_a_space_in_the_project_path(tmp_path, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
     root = tmp_path / "my project"
