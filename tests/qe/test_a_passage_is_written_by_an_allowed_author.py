@@ -20,9 +20,21 @@ def one(root, agent):
 
 def git(root, *args):
     subprocess.run(
-        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@e",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True, text=True,
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -58,10 +70,11 @@ def project(tmp_path):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="issue #175: held to docs/SCHEMA.md, '- <timestamp> · author: <an allowed author>'; lift --author writes any name and exits 0",
+    reason="issue #175: held to docs/SCHEMA.md, '- <timestamp> · author: <an allowed author>'; "
+    "lift --author writes any name and exits 0",
 )
 def test_lift_does_not_write_a_passage_under_an_author_validate_refuses(tmp_path, capsys):
-    root, cl, entry = project(tmp_path)
+    root, cl, _entry = project(tmp_path)
     source = (root / "pkg" / "one.py").read_text(encoding="utf-8")
     rc = cl("lift", "A0001-first", "--write", "--author", "Bob")
     capsys.readouterr()
