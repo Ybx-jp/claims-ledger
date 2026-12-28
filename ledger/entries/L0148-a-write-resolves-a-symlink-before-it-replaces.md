@@ -34,6 +34,10 @@ none
 
 ## Verdicts
 
+- 2026-12-27T22:49:48-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/schema.py § "write_bytes_atomically" =sha256:eb1421e42b2df8b74207019d0fc5ceb7826462562b15f699d61b9b120ff94a88
+  note: read against the working tree after the temporary file began being created exclusively under a random name (issue #89): the target is still os.path.realpath of the path given, resolved before the temporary name is built and before the replace, and where it leads is still asked by the caller; the assertion holds as written.
+
 ## References
 
 - src/claims_ledger/schema.py · standing · cites-as-live

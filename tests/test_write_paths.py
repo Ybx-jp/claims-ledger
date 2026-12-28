@@ -775,6 +775,61 @@ def test_sha_write_refuses_an_entry_whose_mode_forbids_writing(project):
     assert code == 2
 
 
+def test_the_temporary_file_is_created_and_never_opened_where_one_already_is(tmp_path, monkeypatch):
+    """The name is fixed here so that something can be planted at it, which is what the
+    random part of the name otherwise prevents (issue #89). A link out, a dangling link
+    and a plain file are each refused, and each is still there afterwards: the cleanup
+    after a failed write removes the file the write made, and this one it did not make."""
+    from claims_ledger import schema
+
+    monkeypatch.setattr(schema.secrets, "token_hex", lambda n: "f" * (2 * n))
+    entries = tmp_path / "entries"
+    entries.mkdir()
+    target = entries / "A0001-a-claim.md"
+    target.write_text("original\n", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("not the project's\n", encoding="utf-8")
+    missing = tmp_path / "missing.txt"
+    planted = entries / f".{target.name}.claims-ledger-{'f' * 16}"
+
+    for lead in (outside, missing, None):
+        if lead is None:
+            planted.write_text("somebody else's\n", encoding="utf-8")
+        else:
+            planted.symlink_to(lead)
+        with pytest.raises(FileExistsError):
+            schema.write_text_atomically(target, "rewritten\n")
+        assert os.path.lexists(planted), "the write removed a file it did not create"
+        assert target.read_text(encoding="utf-8") == "original\n"
+        assert not target.is_symlink()
+        if lead is None:
+            assert planted.read_text(encoding="utf-8") == "somebody else's\n"
+        planted.unlink()
+    assert outside.read_text(encoding="utf-8") == "not the project's\n"
+    assert not missing.exists()
+
+
+def test_each_write_draws_its_own_temporary_name(tmp_path, monkeypatch):
+    """A name two writes of one process share is a name somebody can plant ahead of the
+    second, and one a killed run leaves behind to refuse a later run with its pid."""
+    from claims_ledger import schema
+
+    drawn = []
+    replace = os.replace
+
+    def recording(src, dst):
+        drawn.append(Path(src).name)
+        replace(src, dst)
+
+    monkeypatch.setattr(schema.os, "replace", recording)
+    target = tmp_path / "A0001-a-claim.md"
+    for text in ("one\n", "two\n"):
+        schema.write_text_atomically(target, text)
+        assert target.read_text(encoding="utf-8") == text
+    assert len(set(drawn)) == 2
+    assert [p.name for p in tmp_path.iterdir()] == [target.name]
+
+
 def test_source_add_does_not_store_bytes_through_a_link_that_leaves_the_root(project, tmp_path):
     """Fixed. The defect, as this pass wrote it: register_source's cache write never asks
     refuse_to_write_outside_the_root, and write_bytes_atomically resolves the path before

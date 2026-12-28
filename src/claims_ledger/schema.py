@@ -25,6 +25,7 @@ import json
 import os
 import posixpath
 import re
+import secrets
 import shutil
 import stat
 import subprocess
@@ -1537,12 +1538,21 @@ def write_bytes_atomically(path, data, mode=None):
     reaches an entry through one into a ledger with two copies of it
     (L0148-a-write-resolves-a-symlink-before-it-replaces, cites-as-live). Where the link
     leads is the caller's question, and `leaves_root` is where it is asked.
+
+    The temporary file is one this call created: `x` refuses a name that is already
+    there, a dangling link included, where `w` opened whatever the name led to and
+    `os.replace` then installed the link as the entry
+    (L0321-a-write-creates-its-temporary-file-and-never-opens-one, cites-as-live).
+    The name is random so that nobody can plant one ahead of the write, and so that a
+    file left by a killed run does not refuse the next one that draws the same pid.
     """
     target = Path(os.path.realpath(path))
     _refuse_a_target_this_process_may_not_write(target)
-    tmp = target.with_name(f".{target.name}.claims-ledger-{os.getpid()}")
+    tmp = target.with_name(f".{target.name}.claims-ledger-{secrets.token_hex(8)}")
+    # Opened outside the `try`: a name this call did not create is not its to unlink.
+    fh = open(tmp, "xb")  # noqa: SIM115
     try:
-        with open(tmp, "wb") as fh:
+        with fh:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
