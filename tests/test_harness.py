@@ -136,11 +136,44 @@ def test_the_wiring_file_is_written_when_the_project_has_none(tmp_path, capsys):
         for hook in matcher["hooks"]
     ]
     assert commands == [
-        "$CLAUDE_PROJECT_DIR/.claude/hooks/ledger-orientation.sh",
-        "$CLAUDE_PROJECT_DIR/.claude/hooks/merge-guard.sh",
-        "$CLAUDE_PROJECT_DIR/.claude/hooks/pin-guard.sh",
-        "$CLAUDE_PROJECT_DIR/.claude/hooks/status-guard.sh",
+        '"$CLAUDE_PROJECT_DIR"/.claude/hooks/ledger-orientation.sh',
+        '"$CLAUDE_PROJECT_DIR"/.claude/hooks/merge-guard.sh',
+        '"$CLAUDE_PROJECT_DIR"/.claude/hooks/pin-guard.sh',
+        '"$CLAUDE_PROJECT_DIR"/.claude/hooks/status-guard.sh',
     ]
+
+
+def test_a_claude_hook_command_reaches_its_script_from_any_project_path(tmp_path):
+    """Claude Code hands each command to a shell with the variable set, so every command is
+    run that way, from a path holding a space and a glob character. Each script is replaced
+    by one that prints its own path: a hook that exits 0 having said nothing would otherwise
+    read the same as a hook that was reached."""
+    root = tmp_path / "my  [project] *"
+    root.mkdir()
+    assert install(root, "--agent", "claude") == 0
+    hooks = root / ".claude" / "hooks"
+    for script in hooks.glob("*.sh"):
+        script.write_text('#!/bin/sh\nprintf %s "$0"\n', encoding="utf-8")
+    settings = json.loads((root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    commands = [
+        hook["command"]
+        for event in settings["hooks"].values()
+        for matcher in event
+        for hook in matcher["hooks"]
+    ]
+    reached = []
+    for command in commands:
+        run = subprocess.run(
+            ["sh", "-c", command],
+            env=dict(os.environ, CLAUDE_PROJECT_DIR=str(root)),
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert run.returncode == 0, run.stderr
+        reached.append(run.stdout)
+    assert reached == [str(hooks / script) for *_, script in harness.WIRING]
 
 
 def test_a_settings_file_that_is_already_there_is_printed_to_and_never_edited(tmp_path, capsys):

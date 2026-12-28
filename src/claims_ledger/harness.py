@@ -149,8 +149,8 @@ def resources_or_refuse():
 def wiring_json(target, root=None):
     """The hook wiring for `target`, in the schema that agent reads.
 
-    The command path follows the same measurement: `$CLAUDE_PROJECT_DIR` where the agent
-    expands it, an absolute path for codex, whose wiring is not in the project at all,
+    The command path follows the same measurement: `"$CLAUDE_PROJECT_DIR"`, quoted, where
+    a shell expands it, an absolute path for codex, whose wiring is not in the project at all,
     and a project-relative path for Cursor, which runs a project hook from the project
     root.
     """
@@ -190,7 +190,11 @@ def wiring_path(target, root):
 
 def hook_command_prefix(target, root=None):
     if target.project_dir:
-        return f"{target.project_dir}/{target.hooks}/"
+        # The agent hands the command to a shell, and a shell splits an unquoted expansion
+        # on whitespace: from `/home/me/my project` the command named `/home/me/my` and no
+        # hook ran, the merge guard included
+        # (L0323-a-claude-hook-command-quotes-the-project-directory, cites-as-live).
+        return f'"{target.project_dir}"/{target.hooks}/'
     if target.user_home:
         # codex resolves a relative command against the session's own working directory,
         # and its wiring is one file for every project on the machine, so the only path

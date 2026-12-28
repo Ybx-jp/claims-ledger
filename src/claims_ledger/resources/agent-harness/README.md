@@ -122,19 +122,19 @@ needs is printed instead:
   "hooks": {
     "SessionStart": [
       { "hooks": [{ "type": "command",
-                    "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/ledger-orientation.sh" }] }
+                    "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/ledger-orientation.sh" }] }
     ],
     "PreToolUse": [
       { "matcher": "Bash",
         "hooks": [{ "type": "command",
-                    "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/merge-guard.sh" }] }
+                    "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/merge-guard.sh" }] }
     ],
     "PostToolUse": [
       { "matcher": "Edit|Write|MultiEdit|apply_patch",
         "hooks": [{ "type": "command",
-                    "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pin-guard.sh" },
+                    "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pin-guard.sh" },
                   { "type": "command",
-                    "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/status-guard.sh" }] }
+                    "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/status-guard.sh" }] }
     ]
   }
 }
