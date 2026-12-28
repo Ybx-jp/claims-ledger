@@ -20,9 +20,21 @@ def one(root, agent):
 
 def git(root, *args):
     subprocess.run(
-        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@e",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True, text=True,
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -59,10 +71,12 @@ def project(tmp_path):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="issue #171: held to lift.append_passage, 'so a lift onto an entry that is already committed touches no frozen byte'; a lift onto a CRLF entry rewrites its frozen region with LF",
+    reason="issue #171: held to lift.append_passage, 'so a lift onto an entry "
+    "that is already committed touches no frozen byte'; a lift onto a CRLF entry "
+    "rewrites its frozen region with LF",
 )
 def test_lift_keeps_the_frozen_bytes_of_a_crlf_entry(tmp_path, capsys):
-    root, cl, entry = project(tmp_path)
+    root, cl, _entry = project(tmp_path)
     assert cl("validate") == 1  # the asserted-grade code ground, and nothing else
     before = capsys.readouterr().out
     assert "immutable" not in before
