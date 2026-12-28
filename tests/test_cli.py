@@ -715,6 +715,45 @@ def test_a_forced_install_does_not_rewrite_a_shared_hook_through_a_link(project,
     assert team.read_text(encoding="utf-8") == "#!/bin/sh\necho team\n"
 
 
+@pytest.mark.parametrize("force", [[], ["--force"]])
+def test_the_hook_is_not_installed_through_a_linked_hooks_directory(project, capsys, force):
+    """A hooks directory that is itself a link out of `.git` is refused, and the message
+    names the link that leaves, which is the directory and not the hook under it. With a
+    hook already at the far end only `--force` reaches the containment guard, and there it
+    is the difference between a refusal and somebody else's file rewritten.
+    """
+    project.git("init", "-q")
+    outside = project.root.parent / "linked-hooks"
+    outside.mkdir()
+    theirs = outside / "pre-commit"
+    if force:
+        theirs.write_text("#!/bin/sh\necho theirs\n", encoding="utf-8")
+    hooks = project.root / ".git" / "hooks"
+    shutil.rmtree(hooks, ignore_errors=True)
+    hooks.symlink_to(outside)
+    capsys.readouterr()
+
+    assert project.cl("hook", "--install", *force) == 2
+    assert f"{hooks} leads to {outside.resolve()}" in capsys.readouterr().err
+    if force:
+        assert theirs.read_text(encoding="utf-8") == "#!/bin/sh\necho theirs\n"
+    else:
+        assert not theirs.exists()
+
+
+def test_a_hooks_directory_linked_within_the_git_directory_is_installed_into(project):
+    """The guard is about leaving, not about links: one that stays put is followed."""
+    project.git("init", "-q")
+    hooks = project.root / ".git" / "hooks"
+    shutil.rmtree(hooks, ignore_errors=True)
+    real = project.root / ".git" / "real-hooks"
+    real.mkdir()
+    hooks.symlink_to("real-hooks")
+
+    assert project.cl("hook", "--install") == 0
+    assert (real / "pre-commit").is_file()
+
+
 def test_a_working_pin_is_read_from_the_index_under_cached(project, capsys):
     """The fifth and last of the 0.1.0 release conditions, and the one left open longest
     because it was a design question rather than a defect: what `working` means when the

@@ -37,6 +37,9 @@ none
 - 2026-09-11T19:57:19-07:00 · corroborated · grade: measured · author: main
   evidence: code: src/claims_ledger/cli.py § "cmd_hook" =sha256:83e6591b8dc27100bba8c3eb6c269a0823bfa9ae91e9544d9c5a621469dba086
   note: re-read after the commit that gives this installer a `--force`. The containment guard is unchanged and is now asked on the forced path as well, which is what keeps a shared hook shared: the write resolves a symlink before it replaces, so forcing over a link that leaves the hooks directory would rewrite the file at the other end. Measured — the team's file is untouched and the command exits 2. The claim is that the hook is not installed through an escaping link, and it holds on one more path than it did.
+- 2026-12-27T22:53:19-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/cli.py § "cmd_hook" =sha256:d32df31a7c3039ac91319523b37dfa212faa98e84fcd10aaadfe69c52de7410a
+  note: re-read after the containment guard was changed for issue #91. Until this change the half of the claim about the hooks directory itself was not kept, and the reading before this one missed it: the guard compared the hook with the hooks directory after following both, so a directory that was the escaping link was its own boundary, and an executable was written outside the repository at exit 0. The directory is now held first to the one that contains it, and the hook then to the directory. Measured both with and without `--force`: exit 2, the link named, nothing written or replaced at the far end; a hooks directory linked to a sibling inside the git directory is still installed into. The assertion stands as written, and the code now keeps all of it.
 
 ## References
 

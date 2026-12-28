@@ -36,6 +36,10 @@ none
 
 ## Verdicts
 
+- 2026-12-27T22:53:19-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/cli.py § "cmd_hook" =sha256:d32df31a7c3039ac91319523b37dfa212faa98e84fcd10aaadfe69c52de7410a
+  note: re-read after the containment guard below this claim's branch was changed for issue #91. The question of what already occupies the hook path is asked in the same place, before the guard, with the same two refusals and the same `--force`; no line of it moved. A forced install through a hooks directory that is itself an escaping link is now refused by the guard, as one through an escaping link at the hook name already was.
+
 ## References
 
 - src/claims_ledger/cli.py · standing · cites-as-live
