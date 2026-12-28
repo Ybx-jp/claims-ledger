@@ -17,10 +17,22 @@ def test_a_citation_holding_a_line_separator_reads_back(tmp_path):
     assert cli.main(["--root", str(root), "init"]) == 0
     src = root / "source.txt"
     src.write_text("hello world\n", encoding="utf-8")
-    citation = "Smith (2020)"
+    citation = "Smith\u2028(2020)"
     rc = cli.main(
-        ["--root", str(root), "source", "add", str(src), "--id", "S1",
-         "--type", "paper", "--citation", citation, "--keep-path"]
+        [
+            "--root",
+            str(root),
+            "source",
+            "add",
+            str(src),
+            "--id",
+            "S1",
+            "--type",
+            "paper",
+            "--citation",
+            citation,
+            "--keep-path",
+        ]
     )
     assert rc == 0
     rows = load_registry(root / "ledger" / "sources.jsonl")
