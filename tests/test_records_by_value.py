@@ -12,7 +12,6 @@ import os
 import subprocess
 from datetime import datetime
 
-import pytest
 from test_git_degradation import _shim_git_that_cannot
 
 from claims_ledger import freshness, resolve, validate
@@ -309,14 +308,6 @@ def test_sha_write_fills_a_pointer_line_and_not_prose_that_ends_the_same_way(pro
     assert [r for r in reports(project, validate) if r[0] == "fail"] == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "issue #93: the fill is a regex over the whole file, and a Warrant line written "
-        "as a `- ` bullet matches it. Held to restamp's own comment: \"only a Grounds line "
-        "or a verdict's evidence line is a pointer\"."
-    ),
-)
 def test_sha_write_fills_no_warrant_bullet_that_reads_as_the_pointer(project):
     """The prose case above, written as a markdown bullet: the `- ` prefix the fill
     requires of a Grounds line is one a bullet in the Warrant carries too, so a verdict's
