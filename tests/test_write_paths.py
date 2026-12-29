@@ -29,6 +29,7 @@ drives the real CLI. Nothing under `src/` or the shipped corpus is touched.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import subprocess
@@ -1022,9 +1023,8 @@ def test_a_link_planted_at_the_temporary_name_does_not_carry_the_write_out(tmp_p
     outside = tmp_path / "outside.txt"
     outside.write_text("not the project's\n", encoding="utf-8")
     (entries / f".{target.name}.claims-ledger-{os.getpid()}").symlink_to(outside)
-    try:
+    with contextlib.suppress(OSError):
+        # refusing the write is an answer; writing outside the root is not
         schema.write_text_atomically(target, "rewritten\n")
-    except OSError:
-        pass  # refusing the write is an answer; writing outside the root is not
     assert outside.read_text(encoding="utf-8") == "not the project's\n"
     assert not target.is_symlink()
