@@ -1005,14 +1005,6 @@ def test_hook_install_refuses_a_hooks_directory_that_is_itself_an_escaping_link(
     assert not (outside / "pre-commit").exists(), f"`hook --install` wrote a hook into {outside}"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "issue #89: README: Nothing is written through a link that leaves the project "
-        "root — the write funnel opens its predictable temporary name following a symlink, "
-        "and then renames that link over the entry"
-    ),
-)
 def test_a_link_planted_at_the_temporary_name_does_not_carry_the_write_out(tmp_path):
     from claims_ledger import schema
 
