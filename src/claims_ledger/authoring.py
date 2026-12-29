@@ -38,6 +38,7 @@ from .schema import (
     parse_entry,
     read_artifact,
     read_text_exact,
+    section_bounds,
     section_digest,
     write_bytes_atomically,
     write_text_atomically,
@@ -634,18 +635,27 @@ def restamp(ledger, path, write=False, force=False):
         )
         if not n:
             raise AuthoringError(f"no `verbatim_sha: {declared}` line to replace in {path}")
-    for raw, digest in pending:
-        # The placeholder is the pointer's last word, and only a Grounds line or a
-        # verdict's evidence line is a pointer: a Warrant sentence that happens to end
-        # in the same text is prose in the frozen region, and a fill that reached it
-        # rewrote what check_history holds immutable, on a committed entry, at exit 0.
-        stated = raw[: -len(PENDING_ANCHOR)] + digest
-        new = re.sub(
-            r"^(- |[ \t]+evidence: )" + re.escape(raw) + r"(?=\r?$)",
-            lambda m, s=stated: m.group(1) + s,
-            new,
-            flags=re.MULTILINE,
-        )
+    # The placeholder is the pointer's last word, and only a Grounds line or a verdict's
+    # evidence line is a pointer. The same text in the Warrant, a sentence ending in it or
+    # a `- ` bullet that is nothing else, is prose in the frozen region, and a fill that
+    # reached it rewrote what check_history holds immutable, on a committed entry, at exit
+    # 0. So each shape of line is looked for in the one section the parser reads it from
+    # (L0322-an-anchor-fill-writes-only-where-the-parser-reads-a-pointer, cites-as-live).
+    # Last section first, so that a fill does not move the offsets still to be used.
+    pointer_line = {"Grounds": r"- ", "Verdicts": r"[ \t]+evidence: "}
+    for name, start, end in reversed(section_bounds(new)):
+        if name not in pointer_line:
+            continue
+        chunk = new[start:end]
+        for raw, digest in pending:
+            stated = raw[: -len(PENDING_ANCHOR)] + digest
+            chunk = re.sub(
+                rf"^({pointer_line[name]})" + re.escape(raw) + r"(?=\r?$)",
+                lambda m, s=stated: m.group(1) + s,
+                chunk,
+                flags=re.MULTILINE,
+            )
+        new = new[:start] + chunk + new[end:]
     refuse_to_write_outside_the_root(ledger, path)
     try:
         write_text_atomically(path, new)
