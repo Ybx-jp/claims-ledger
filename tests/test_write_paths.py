@@ -935,3 +935,15 @@ def test_a_checkout_interpreter_without_the_package_is_not_used(project, tmp_pat
     )
 
     assert "the install recorded" in _fire_hook(hook, project.root)
+
+
+def test_hook_install_refuses_a_hooks_directory_that_is_itself_an_escaping_link(project):
+    project.git("init", "-q")
+    outside = Path(project.root).parent / "outside-hooks"
+    outside.mkdir(exist_ok=True)
+    hooks = Path(project.root) / ".git" / "hooks"
+    subprocess.run(["rm", "-rf", str(hooks)], check=True)
+    hooks.symlink_to(outside)
+
+    assert project.cl("hook", "--install") != 0
+    assert not (outside / "pre-commit").exists(), f"`hook --install` wrote a hook into {outside}"

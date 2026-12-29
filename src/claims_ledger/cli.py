@@ -1212,14 +1212,22 @@ def cmd_hook(args, ledger):
         # so forcing over `pre-commit -> ../../shared/pre-commit` would rewrite the team's
         # file rather than this repository's link to it. Refused, with the link named.
         # (L0130-the-hook-is-not-installed-through-an-escaping-link, cites-as-live)
-        outside = leaves_root(hooks, path)
-        if outside is not None:
-            print(
-                f"claims-ledger: {path} leads to {outside}, outside the hooks directory "
-                f"{hooks}; the hook is not installed through a link that leaves it",
-                file=sys.stderr,
-            )
-            return 2
+        #
+        # Two questions, because `leaves_root` follows its boundary as well as the path: a
+        # hooks directory that is the escaping link is its own boundary, and everything
+        # under it reads as contained. So the directory is first held to the one it sits in.
+        for boundary, link, what in (
+            (hooks.parent, hooks, "directory that holds it"),
+            (hooks, path, "hooks directory"),
+        ):
+            outside = leaves_root(boundary, link)
+            if outside is not None:
+                print(
+                    f"claims-ledger: {link} leads to {outside}, outside the {what}, "
+                    f"{boundary}; the hook is not installed through a link that leaves it",
+                    file=sys.stderr,
+                )
+                return 2
         hooks.mkdir(parents=True, exist_ok=True)
         write_text_atomically(path, hook_text(), mode=0o755)
     except OSError as exc:
