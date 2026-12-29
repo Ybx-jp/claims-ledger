@@ -222,6 +222,38 @@ def test_cached_outside_git_says_it_had_no_effect(project, capsys):
     assert "--cached had no effect" in capsys.readouterr().err
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="BUG (issue #101): check_retraction reads any report from the quote check as "
+    "the stated defect reproducing, so a quote whose source bytes are missing from the cache "
+    "is passed in silence, where docs/SCHEMA.md says `A registry or cache miss is a failure "
+    "that says the check could not run, never a silent pass.`",
+)
+def test_a_retraction_whose_quote_could_not_be_checked_is_not_a_silent_pass(project, capsys):
+    """A retracted entry re-checks the Backing quote its defect names. When the source's
+    bytes are not in the cache that check did not run, and `0 failure(s)` over it is the
+    clean bill of health this file exists to refuse."""
+    assert project.cl("new", "retract-me") == 0
+    path = next(project.entries.glob("A0001-*.md"))
+    project.write_full_entry(path)
+    text = path.read_text(encoding="utf-8")
+    text = text.replace("\n- source: fx-source · whole text\n\n## Warrant", "\n\n## Warrant")
+    text = text.replace(
+        "## Verdicts\n",
+        "## Verdicts\n\n"
+        "- 2099-01-01T00:00:00+00:00 · retracted · grade: measured · author: main\n"
+        "  evidence: defect: Backing quote 1 does not verify against fx-source\n",
+        1,
+    )
+    path.write_text(text, encoding="utf-8")
+    for f in (project.root / "ledger" / "cache").iterdir():
+        if not f.name.startswith("."):
+            f.unlink()
+    capsys.readouterr()
+    assert project.cl("resolve") == 1
+    assert "the check cannot run" in capsys.readouterr().out
+
+
 # --- malformed input a user maintains by hand is reported, not raised ----------------
 
 
