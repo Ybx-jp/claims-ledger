@@ -49,9 +49,12 @@ something if it is tested that way.
 
 Every defect that was real becomes a permanent case, and the case is checked to fail
 against the unfixed code before the fix lands — a regression test nobody has watched go
-red is a regression test nobody should trust. While a defect is open it is a **strict
-xfail** naming the sentence it holds the code to, so it flips to a loud failure the
-moment the fix arrives and cannot rot quietly. A suspected defect that turns out not to
+red is a regression test nobody should trust. A new reproduction goes in `tests/qe/`,
+in the file for the property it attacks, and `tests/qe/README.md` states the
+convention. While a defect is open it is a **strict xfail** naming the issue and the
+sentence it holds the code to, so it flips to a loud failure the moment the fix arrives
+and cannot rot quietly. When the fix lands the marker comes off and the test stays as
+the regression guard. A suspected defect that turns out not to
 be one is written down as such, with the reasoning, rather than deleted.
 
 A change that moves a corpus seed's expected outcome is a methodology change, not a bug
