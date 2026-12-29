@@ -53,6 +53,14 @@ none
 - 2026-12-27T22:53:12-08:00 · corroborated · grade: measured · author: cl-master
   evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:7ba1ca3aade541fc41a59555c776ae0fbdff55daa9aea64a94977238c8fba990
   note: re-read after the fill of a pending anchor was confined to the Grounds and Verdicts sections (issue #93), the only place this section moved. A pointer in the Grounds and one in a verdict's evidence are still both filled from the tree, one whose text is not there is still refused by name before the write, and one in the Grounds of a committed entry still needs --force. A placeholder followed by trailing whitespace is reported filled and is not, before this change and after it; that departure from the assertion is issue #145 and this reading does not cover it.
+- 2026-12-29T11:30:54-08:00 · contested · grade: measured · author: propagation
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:7ba1ca3aade541fc41a59555c776ae0fbdff55daa9aea64a94977238c8fba990
+  artifact: sha256:13c5bc965faef83d6a4992097b1ef9ddde208c69be92b8990b45a70ac1fedecf
+  note: propagated from a moved ground
+
+- 2026-12-29T11:32:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:13c5bc965faef83d6a4992097b1ef9ddde208c69be92b8990b45a70ac1fedecf
+  note: re-read after the section-limited fill of a pending anchor was made to match a line with whatever whitespace the parser strips from its pointer, and to refuse a pointer whose line it cannot find (#145). The departure the previous reading named is closed: a placeholder with whitespace after it, or extra whitespace before its pointer, was reported filled and left as written, and is now filled with its whitespace kept, in the Grounds and in verdict evidence. A pointer the parser read whose line the fill cannot find (one after a form feed, say) is refused by name before anything is written. The committed refusal is unchanged; the assertion holds as written.
 
 ## References
 

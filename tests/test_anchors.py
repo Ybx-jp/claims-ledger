@@ -9,6 +9,8 @@ checker's tests.
 
 import hashlib
 
+import pytest
+
 from claims_ledger import resolve, validate
 from claims_ledger.schema import (
     digest_of,
@@ -180,6 +182,57 @@ def test_sha_write_fills_a_pending_anchor_from_the_tree(project, capsys):
     assert _reports(project, resolve) == []
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("", "  "), ("", "\t"), ("  ", ""), ("\t", " \t"), ("", "\u00a0")],
+)
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_sha_write_fills_a_pending_ground_whatever_whitespace_is_around_it(
+    project, before, after, newline
+):
+    """The parser strips the pointer it reads, so the fill has to find the line it came
+    from with the whitespace still on it. The line keeps that whitespace and its ending."""
+    pointer = 'lab: docs/note-001.md § "Observation" ='
+    path = _entry_with(project, f"- {before}{pointer}?{after}")
+    text = path.read_text(encoding="utf-8")
+    path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+    assert project.cl("sha", "--write", str(path)) == 0
+    filled = f"- {before}{pointer}{_section_digest(project)}{after}{newline}"
+    written = path.read_bytes().decode("utf-8")
+    assert filled in written
+    assert "=?" not in written
+
+
+@pytest.mark.parametrize(("before", "after"), [("", "  "), ("  ", ""), ("\t", "\t")])
+def test_sha_write_fills_a_pending_reading_whatever_whitespace_is_around_it(project, before, after):
+    path = _entry_with(project, '- lab: docs/note-001.md § "Observation" =?')
+    pointer = 'lab: docs/note-001.md § "Observation" ='
+    head, marker, tail = path.read_text(encoding="utf-8").partition("\n## References")
+    block = (
+        "- 2026-11-21T10:15:00-08:00 · corroborated · grade: measured · author: main\n"
+        f"  evidence: {before}{pointer}?{after}\n"
+        "  note: read again\n"
+    )
+    path.write_text(head.rstrip("\n") + "\n\n" + block + marker + tail, encoding="utf-8")
+    assert project.cl("sha", "--write", str(path)) == 0
+    written = path.read_text(encoding="utf-8")
+    assert f"  evidence: {before}{pointer}{_section_digest(project)}{after}\n" in written
+    assert "=?" not in written
+
+
+def test_sha_write_refuses_rather_than_reports_a_pointer_it_cannot_find(project, capsys):
+    """A form feed ends a line for the parser and not for the fill, so the pointer after
+    it is read and its line is not found. Reported as filled, it would still be pending."""
+    pointer = '- lab: docs/note-001.md § "Observation" =?'
+    path = _entry_with(project, f"{pointer}\n- experiment: docs/note-001.md\x0c{pointer}")
+    before = path.read_bytes()
+    assert project.cl("sha", "--write", str(path)) == 2
+    captured = capsys.readouterr()
+    assert "nothing was written" in captured.err
+    assert "filled with the digest" not in captured.out
+    assert path.read_bytes() == before
+
+
 def test_sha_write_fills_a_plain_pending_anchor_with_the_whole_text(project):
     path = _entry_with(project, "- experiment: docs/note-001.md =?")
     assert project.cl("sha", "--write", str(path)) == 0
@@ -255,3 +308,17 @@ def test_sha_write_refuses_a_pending_ground_on_a_committed_entry(project, capsys
     assert path.read_bytes() == before
     assert project.cl("sha", "--write", "--force", str(path)) == 0
     assert "=?" not in path.read_text(encoding="utf-8")
+
+
+def test_a_fill_that_allows_whitespace_still_leaves_the_warrant_bullet_alone(project):
+    """The whitespace the fill allows around a pointer does not widen where it looks: the
+    ground is filled, and the same line in the Warrant, whitespace and all, is prose."""
+    line = '-  lab: docs/note-001.md § "Observation" =?  '
+    path = _entry_with(project, line)
+    head, heading, tail = path.read_text(encoding="utf-8").partition("## Warrant\n")
+    assert heading
+    path.write_text(head + heading + f"\n{line}\n" + tail, encoding="utf-8")
+    assert project.cl("sha", "--write", str(path)) == 0
+    head, _, tail = path.read_text(encoding="utf-8").partition("## Warrant\n")
+    assert line not in head
+    assert line in tail
