@@ -57,6 +57,14 @@ restamp asks is_committed before writing and raises AuthoringError both for a co
 - 2026-12-27T22:53:12-08:00 · corroborated · grade: measured · author: cl-master
   evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:7ba1ca3aade541fc41a59555c776ae0fbdff55daa9aea64a94977238c8fba990
   note: re-read after the fill of a pending anchor was confined to the Grounds and Verdicts sections (issue #93), the only place this section moved. The refusal for a committed entry and for one whose commit state git could not establish is asked before the fill, in the same words and on the same condition, and --force still lifts both.
+- 2026-12-29T11:30:53-08:00 · contested · grade: measured · author: propagation
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:7ba1ca3aade541fc41a59555c776ae0fbdff55daa9aea64a94977238c8fba990
+  artifact: sha256:13c5bc965faef83d6a4992097b1ef9ddde208c69be92b8990b45a70ac1fedecf
+  note: propagated from a moved ground
+
+- 2026-12-29T11:32:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:13c5bc965faef83d6a4992097b1ef9ddde208c69be92b8990b45a70ac1fedecf
+  note: re-read after the section-limited fill of a pending anchor was made to match a line with whatever whitespace the parser strips from its pointer, and to refuse a pointer whose line it cannot find (#145). The committed and unasked refusals come before that loop and are unchanged, and --force still lifts both; the assertion holds as written.
 
 ## References
 

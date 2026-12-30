@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -641,21 +642,35 @@ def restamp(ledger, path, write=False, force=False):
     # reached it rewrote what check_history holds immutable, on a committed entry, at exit
     # 0. So each shape of line is looked for in the one section the parser reads it from
     # (L0322-an-anchor-fill-writes-only-where-the-parser-reads-a-pointer, cites-as-live).
+    # `raw` is the pointer as the parser read it, stripped of the whitespace around it, so
+    # the line is matched with whatever whitespace it has there and keeps it.
+    blank = r"[^\S\r\n]"
+    pointer_line = {"Grounds": rf"- {blank}*", "Verdicts": rf"{blank}+evidence: {blank}*"}
+    wanted = Counter(pending)
+    found = Counter()
     # Last section first, so that a fill does not move the offsets still to be used.
-    pointer_line = {"Grounds": r"- ", "Verdicts": r"[ \t]+evidence: "}
     for name, start, end in reversed(section_bounds(new)):
         if name not in pointer_line:
             continue
         chunk = new[start:end]
-        for raw, digest in pending:
+        for raw, digest in wanted:
             stated = raw[: -len(PENDING_ANCHOR)] + digest
-            chunk = re.sub(
-                rf"^({pointer_line[name]})" + re.escape(raw) + r"(?=\r?$)",
+            chunk, n = re.subn(
+                rf"^({pointer_line[name]}){re.escape(raw)}(?={blank}*\r?$)",
                 lambda m, s=stated: m.group(1) + s,
                 chunk,
                 flags=re.MULTILINE,
             )
+            found[raw, digest] += n
         new = new[:start] + chunk + new[end:]
+    # What is returned as filled is what the caller prints as filled, so a pointer the
+    # parser read and this did not find is refused rather than reported.
+    for (raw, digest), count in wanted.items():
+        if found[raw, digest] < count:
+            raise AuthoringError(
+                f"`{raw}`: not every line of {path} that holds this pointer could be found, so "
+                "an anchor would be left pending; nothing was written"
+            )
     refuse_to_write_outside_the_root(ledger, path)
     try:
         write_text_atomically(path, new)

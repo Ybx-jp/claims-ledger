@@ -38,6 +38,15 @@ none
 
 ## Verdicts
 
+- 2026-12-29T11:30:54-08:00 · contested · grade: measured · author: propagation
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:7ba1ca3aade541fc41a59555c776ae0fbdff55daa9aea64a94977238c8fba990
+  artifact: sha256:13c5bc965faef83d6a4992097b1ef9ddde208c69be92b8990b45a70ac1fedecf
+  note: propagated from a moved ground
+
+- 2026-12-29T11:32:00-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/authoring.py § "restamp" =sha256:13c5bc965faef83d6a4992097b1ef9ddde208c69be92b8990b45a70ac1fedecf
+  note: re-read after the section-limited fill of a pending anchor was made to match a line with whatever whitespace the parser strips from its pointer, and to refuse a pointer whose line it cannot find (#145). The fill still walks only the Grounds and Verdicts sections and looks in each for its own shape of line; the added whitespace is within the line and reaches no other section. Measured with the same line, whitespace included, as a ground and as a Warrant bullet: the ground is filled and the bullet is left as written; the assertion holds as written.
+
 ## References
 
 - src/claims_ledger/authoring.py · standing · cites-as-live
