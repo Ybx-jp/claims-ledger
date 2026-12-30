@@ -35,6 +35,10 @@ none
 
 ## Verdicts
 
+- 2026-12-27T22:49:48-08:00 · corroborated · grade: measured · author: cl-master
+  evidence: code: src/claims_ledger/schema.py § "write_bytes_atomically" =sha256:eb1421e42b2df8b74207019d0fc5ceb7826462562b15f699d61b9b120ff94a88
+  note: read against the working tree after the temporary file began being created exclusively under a random name (issue #89), and against what else the section gained since the pin: the bytes are still written, flushed and synced to a file in the target's directory, moved into place by os.replace, and that file is removed when any step after its creation fails; the assertion holds as written.
+
 ## References
 
 - src/claims_ledger/schema.py · standing · cites-as-live
