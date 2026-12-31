@@ -135,11 +135,11 @@ def entry_ids_at(repo, commit, rel_entries):
 
 def tree_files(repo, commit):
     """[(mode, object id, path)] for every file in the tree at `commit`."""
-    answer = git_call(repo, "ls-tree", "-r", "--full-tree", commit)
+    answer = git_call(repo, "ls-tree", "-r", "-z", "--full-tree", commit)
     if not answer.ok:
         raise RepositoryUnreadable(f"git could not list the tree at {commit[:7]} ({answer.why})")
     out = []
-    for line in _lines(answer):
+    for line in answer.out.rstrip("\0").split("\0") if answer.out else ():
         meta, _, path = line.partition("\t")
         mode, kind, oid = meta.split()
         if kind == "blob":
